@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>قالب برنامه‌نویسی — سبز & مشکی</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23000000'/%3E%3Ctext x='50' y='55' font-size='50' text-anchor='middle' fill='%2300ff7f' font-family='monospace'%3E%3C/tspan%3E%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0b0f0b;      /* very dark */
+    --panel:#07100a;   /* darker panel */
+    --accent:#00ff7f;  /* green */
+    --muted:#8aa08a;
+    --text:#cfead6;
+    --glass: rgba(255,255,255,0.03);
+    --radius:12px;
+    --mono: "SFMono-Regular", "Roboto Mono", "Courier New", monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 400px at 10% 10%, rgba(0,255,127,0.03), transparent 10%),
+      linear-gradient(180deg, #03110a 0%, var(--bg) 40%);
+    color:var(--text);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    -webkit-font-smoothing:antialiased;
+    padding:28px;
+  }
+
+  /* layout */
+  .app{
+    max-width:1200px;
+    margin:0 auto;
+    display:grid;
+    grid-template-columns: 360px 1fr;
+    gap:20px;
+  }
+  @media (max-width:900px){
+    .app{grid-template-columns:1fr; padding-bottom:40px}
+  }
+
+  /* left panel */
+  .sidebar{
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border:1px solid rgba(0,255,127,0.06);
+    padding:18px;
+    border-radius:var(--radius);
+    min-height:300px;
+  }
+  .brand{
+    display:flex;
+    gap:12px;
+    align-items:center;
+    margin-bottom:12px;
+  }
+  .logo{
+    width:56px;height:56px;border-radius:10px;
+    background:linear-gradient(135deg,#002b00,#003b10);
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;color:var(--accent);font-family:var(--mono);
+    box-shadow:0 6px 20px rgba(0,255,127,0.03), inset 0 -6px 20px rgba(0,0,0,0.6);
+  }
+  .brand h1{font-size:16px;margin:0}
+  .muted{color:var(--muted);font-size:13px;margin-top:6px}
+
+  .meta {
+    margin-top:18px;
+    display:flex;flex-direction:column;gap:10px;
+  }
+  .chip{
+    background:var(--glass); padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.02);
+    font-family:var(--mono); font-size:13px; color:var(--text);
+  }
+
+  /* right panel / editor */
+  .editorWrap{
+    background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(0,0,0,0.04));
+    border-radius:var(--radius);
+    padding:14px;
+    border:1px solid rgba(0,255,127,0.06);
+    display:flex;flex-direction:column;min-height:420px;
+    box-shadow:0 8px 30px rgba(0,0,0,0.6);
+  }
+
+  .toolbar{
+    display:flex;gap:10px;align-items:center;margin-bottom:12px;
+  }
+  .btn{
+    background:transparent;border:1px solid rgba(255,255,255,0.03);
+    color:var(--text);padding:8px 12px;border-radius:9px;font-family:var(--mono);
+    cursor:pointer;font-size:13px;
+  }
+  .btn.primary{
+    background:linear-gradient(90deg, rgba(0,255,127,0.07), rgba(0,255,127,0.03));
+    border:1px solid rgba(0,255,127,0.18); color:var(--accent);
+  }
+  .btn.ghost{opacity:0.8}
+
+  .editorArea{
+    display:flex;flex:1;overflow:hidden;border-radius:10px;border:1px solid rgba(255,255,255,0.02);
+    background:linear-gradient(180deg, #04120a, #06130b);
+  }
+
+  /* gutter (line numbers) */
+  .gutter{
+    width:72px;padding:14px 8px 14px 12px;border-right:1px solid rgba(255,255,255,0.02);
+    color:rgba(255,255,255,0.25);font-family:var(--mono);font-size:13px;
+    overflow:auto;
+  }
+
+  .code{
+    flex:1;padding:14px;overflow:auto;font-family:var(--mono);
+    font-size:14px;line-height:1.5;color:var(--text);
+    white-space:pre; tab-size:2;
+    position:relative;
+  }
+
+  /* contenteditable area styling */
+  .code [data-token]{display:inline-block}
+  .tok-key{color:#66ffd1}      /* keywords / tags */
+  .tok-str{color:#b0ffb9}      /* strings */
+  .tok-num{color:#9effa8}      /* numbers */
+  .tok-comm{color:#4a6b4a;font-style:italic} /* comments */
+  .tok-func{color:#8bffb0}     /* function names */
+  .tok-attr{color:#8be0a4}     /* attributes */
+
+  /* caret accent */
+  .code:focus{outline:none}
+  .code::selection{background:rgba(0,255,127,0.16)}
+
+  /* footer area for preview */
+  .previewBar{display:flex;gap:8px;align-items:center;margin-top:12px}
+  .small{font-size:12px;color:var(--muted)}
+
+  /* mini preview box */
+  .miniPreview{
+    margin-top:12px;border-radius:10px;padding:12px;background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent);
+    border:1px solid rgba(0,255,127,0.04);font-family:var(--mono);font-size:13px;color:var(--muted);
+  }
+
+  /* full screen mode */
+  .fullscreen{
+    position:fixed;inset:18px;z-index:9999;padding:20px;background:var(--bg);
+    display:flex;flex-direction:column;
+  }
+
+  /* tiny helper */
+  .right {margin-left:auto}
+</style>
+</head>
+<body>
+  <div class="app" id="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo"></div>
+        <div>
+          <h1>CodeNest</h1>
+          <div class="muted">قالب شخصیِ تم برنامه‌نویسی</div>
+        </div>
+      </div>
+
+      <div class="meta">
+        <div class="chip">زبان: HTML / JS / CSS</div>
+        <div class="chip">تم: تیره — سبز تأکیدی</div>
+        <div class="chip">امکانات: شماره خطوط · هایلایت ساده · دانلود</div>
+      </div>
+
+      <div style="margin-top:18px" class="muted">راهنما:</div>
+      <div style="margin-top:8px;font-size:13px;color:var(--text);line-height:1.5">
+        - داخل پنجرهٔ کد کلیک کن و بنویس.<br>
+        - از دکمه اجرا، پیش‌نمایش سادهٔ HTML مشاهده می‌کنی.<br>
+        - دانلود/کپی برای نگهداری یا استفادهٔ بعدی.
+      </div>
+
+      <div style="margin-top:18px" class="miniPreview" id="metaPreview">
+        <strong>نمونه کد شروع:</strong>
+        <pre style="margin:8px 0 0 0;font-family:var(--mono);font-size:12px;color:var(--muted)">/&ast; یک صفحهٔ ساده HTML &ast;/</pre>
+      </div>
+    </aside>
+
+    <main class="editorWrap">
+      <div class="toolbar">
+        <button class="btn primary" id="runBtn">اجرا (پیش‌نمایش)</button>
+        <button class="btn" id="downloadBtn">دانلود</button>
+        <button class="btn" id="copyBtn">کپی</button>
+        <button class="btn ghost right" id="fsBtn">تمام‌صفحه</button>
+      </div>
+
+      <div class="editorArea" id="editorArea">
+        <div class="gutter" id="gutter"></div>
+        <div class="code" id="code" contenteditable="true" spellcheck="false" aria-label="Editor"></div>
+      </div>
+
+      <div class="previewBar">
+        <div class="small">پیش‌نمایش: <span id="previewType">غیر فعال</span></div>
+        <div class="right small" id="statusText">خطا: ندارد</div>
+      </div>
+    </main>
+  </div>
+
+  <!-- preview modal (iframe) -->
+  <div id="previewModal" style="display:none;position:fixed;inset:8%;z-index:1000;background:#000;border-radius:10px;overflow:hidden;border:1px solid rgba(0,255,127,0.08)">
+    <div style="background:linear-gradient(90deg,#02160b,#031a0c);padding:8px;color:var(--accent);display:flex;align-items:center;">
+      <div style="font-family:var(--mono)">پیش‌نمایش</div>
+      <button id="closePreview" style="margin-left:auto;background:transparent;border:0;color:var(--accent);font-family:var(--mono);cursor:pointer">بستن ✕</button>
+    </div>
+    <iframe id="previewFrame" style="width:100%;height:100%;border:0;display:block;"></iframe>
+  </div>
+
+<script>
+/* ===== نمونهٔ متن شروع ===== */
+const starter = `<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>نمونه</title>
+    <style>body{background:#04120a;color:#cfead6;font-family:monospace;padding:20px}</style>
+  </head>
+  <body>
+    <h1>سلام — قالب سبز/مشکی</h1>
+    <p>اینجا می‌تونی کدهای خودت رو قرار بدی.</p>
+    <script>console.log('سلام');</script>
+  </body>
+</html>
+`;
+
+/* ===== ابزارهای ادیتور ساده ===== */
+const codeEl = document.getElementById('code');
+const gutter = document.getElementById('gutter');
+const runBtn = document.getElementById('runBtn');
+const downloadBtn = document.getElementById('downloadBtn');
+const copyBtn = document.getElementById('copyBtn');
+const fsBtn = document.getElementById('fsBtn');
+const previewModal = document.getElementById('previewModal');
+const previewFrame = document.getElementById('previewFrame');
+const closePreview = document.getElementById('closePreview');
+const previewType = document.getElementById('previewType');
+const statusText = document.getElementById('statusText');
+
+codeEl.innerText = starter;
+updateGutter();
+highlightAll();
+
+/* update line numbers */
+function updateGutter(){
+  const lines = codeEl.innerText.split('\\n').length;
+  let html = '';
+  for(let i=1;i<=Math.max(lines,10);i++){
+    html += i + '\\n';
+  }
+  // show only numbers in separate lines (gutter uses white-space: pre)
+  gutter.innerText = html;
+}
+
+/* very small syntax highlighter (برای نمایشی) */
+function escapeHtml(s){ return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+function highlightAll(){
+  // get raw text
+  const txt = codeEl.innerText;
+  const esc = escapeHtml(txt);
+
+  // order: comments, strings, tags, numbers, keywords, attrs, func names
+  let out = esc;
+
+  // comments (// or /* */)
+  out = out.replace(/(\\/\\*[\\s\\S]*?\\*\\/|\\/\\/.*?$)/gm, m => `<span data-token class="tok-comm">${m}</span>`);
+
+  // strings
+  out = out.replace(/(".*?"|'.*?'|`.*?`)/gs, m => `<span data-token class="tok-str">${m}</span>`);
+
+  // html tags (very simple)
+  out = out.replace(/(&lt;\\/?[a-zA-Z0-9-]+)(\\s|&gt;)/g, (m,p1,p2)=> `${p1}<span class="tok-attr">${p2}</span>`);
+
+  // numbers
+  out = out.replace(/\\b(0x[a-fA-F0-9]+|\\d+\\.?\\d*)\\b/g, m => `<span data-token class="tok-num">${m}</span>`);
+
+  // keywords (js/html/css common) — فارسی بودن تاثیری ندارد؛ فقط انگلیسی
+  const kw = '\\b(break|case|catch|class|const|continue|debugger|default|delete|do|else|export|extends|finally|for|function|if|import|in|instanceof|let|new|return|switch|throw|try|typeof|var|void|while|with|yield)\\b';
+  out = out.replace(new RegExp(kw,'g'), m => `<span data-token class="tok-key">${m}</span>`);
+
+  // function names (very naive)
+  out = out.replace(/\\b([a-zA-Z_\\$][a-zA-Z0-9_\\$]*)\\s*(?=\\()/g, m => `<span data-token class="tok-func">${m}</span>`);
+
+  // put result into codeEl as HTML while preserving caret — we'll replace innerHTML
+  // save selection
+  const sel = window.getSelection();
+  const range = sel.rangeCount ? sel.getRangeAt(0) : null;
+  codeEl.innerHTML = out.replace(/\\n/g, '<br>');
+  // restore caret - move to end (simple)
+  placeCaretAtEnd(codeEl);
+}
+
+/* utility: place caret at end */
+function placeCaretAtEnd(el){
+  el.focus();
+  document.execCommand('selectAll', false, null);
+  document.getSelection().collapseToEnd();
+}
+
+/* events */
+codeEl.addEventListener('input', ()=>{
+  updateGutter();
+  highlightAll();
+  previewType.innerText = 'غیر فعال';
+  statusText.innerText = 'خطا: ندارد';
+});
+
+codeEl.addEventListener('keydown', (e)=>{
+  // handle Tab
+  if(e.key === 'Tab'){
+    e.preventDefault();
+    insertAtCursor('  ');
+    updateGutter();
+    highlightAll();
+  }
+});
+
+/* insert text at cursor in contenteditable */
+function insertAtCursor(text){
+  const sel = window.getSelection();
+  if(!sel.rangeCount) return;
+  const range = sel.getRangeAt(0);
+  range.deleteContents();
+  const node = document.createTextNode(text);
+  range.insertNode(node);
+  // move cursor after inserted node
+  range.setStartAfter(node);
+  range.collapse(true);
+  sel.removeAllRanges();
+  sel.addRange(range);
+}
+
+/* run / preview */
+runBtn.addEventListener('click', ()=>{
+  const html = codeEl.innerText;
+  previewFrame.srcdoc = html;
+  previewModal.style.display = 'block';
+  previewType.innerText = 'HTML';
+});
+
+/* close preview */
+closePreview.addEventListener('click', ()=> previewModal.style.display = 'none');
+
+/* download file */
+downloadBtn.addEventListener('click', ()=>{
+  const text = codeEl.innerText;
+  const blob = new Blob([text], {type:'text/html;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'page.html';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+/* copy to clipboard */
+copyBtn.addEventListener('click', async ()=>{
+  try{
+    await navigator.clipboard.writeText(codeEl.innerText);
+    statusText.innerText = 'کد کپی شد ✅';
+    setTimeout(()=> statusText.innerText = 'خطا: ندارد', 1500);
+  }catch(e){
+    statusText.innerText = 'کپی ناموفق';
+  }
+});
+
+/* fullscreen toggle — simple implementation */
+fsBtn.addEventListener('click', ()=>{
+  const a = document.getElementById('app');
+  if(!a.classList.contains('fs')){
+    a.classList.add('fs');
+    a.style.position = 'fixed';
+    a.style.inset = '12px';
+    a.style.zIndex = 9999;
+    a.style.background = 'var(--bg)';
+  } else {
+    a.classList.remove('fs');
+    a.style.position = '';
+    a.style.inset = '';
+    a.style.zIndex = '';
+    a.style.background = '';
+  }
+});
+
+/* copy/paste sanitization - keep plain text only */
+codeEl.addEventListener('paste', (e)=>{
+  e.preventDefault();
+  const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+  insertAtCursor(text);
+  highlightAll();
+});
+
+/* helpful: update gutter on window resize to keep scroll sync */
+const observer = new MutationObserver(()=>{
+  // keep gutter height in lines by recalculating if needed
+  updateGutter();
+});
+observer.observe(codeEl, {childList:true,characterData:true,subtree:true});
+
+/* initial actions */
+placeCaretAtEnd(codeEl);
+
+/* small helper to keep gutter scrolling with code */
+const codeWrap = document.getElementById('editorArea');
+const codeScroll = document.querySelector('.code');
+const gutterEl = document.getElementById('gutter');
+codeScroll.addEventListener('scroll', ()=>{
+  gutterEl.scrollTop = codeScroll.scrollTop;
+});
+gutterEl.addEventListener('scroll', ()=> {
+  codeScroll.scrollTop = gutterEl.scrollTop;
+});
+</script>
+</body>
+</html>
